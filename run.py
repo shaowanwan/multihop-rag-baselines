@@ -13,12 +13,12 @@ import json
 import os
 import time
 
-from mhrag import iter_retgen, self_ask, tog
+from mhrag import iter_retgen, self_ask, single, tog
 from mhrag.llm import ChatLLM
-from mhrag.qa import em, f1, recall_at_k
+from mhrag.qa import em, f1, recall_all
 from mhrag.retriever import HippoRAGRetriever
 
-METHODS = {"self_ask": self_ask.run, "iter_retgen": iter_retgen.run, "tog": tog.run}
+METHODS = {"single": single.run, "self_ask": self_ask.run, "iter_retgen": iter_retgen.run, "tog": tog.run}
 
 
 def load(args):
@@ -63,7 +63,7 @@ def main():
                 out = METHODS[name](q["question"], retriever, llm)
                 row = {"i": a.start + i, "question": q["question"], "gold": golds, "answer": out["answer"] or "",
                        "em": em(out["answer"] or "", golds), "f1": f1(out["answer"] or "", golds),
-                       "recall@2": recall_at_k(out["docs"], gold_docs, 2), "recall@5": recall_at_k(out["docs"], gold_docs, 5),
+                       "recall": recall_all(out["docs"], gold_docs), "n_docs": len(out["docs"]),
                        **{k: v for k, v in out.items() if k not in ("answer",)}}
                 fout.write(json.dumps(row, ensure_ascii=False) + "\n")
                 rows.append(row)
@@ -71,7 +71,7 @@ def main():
                       f"docs={len(out['docs'])}", flush=True)
         n = len(rows)
         print(f"[{name}] done: {n} questions, {time.time() - t0:.0f}s, "
-              + " ".join(f"{k}={sum(r[k] for r in rows) / n:.3f}" for k in ("em", "f1", "recall@2", "recall@5")), flush=True)
+              + " ".join(f"{k}={sum(r[k] for r in rows) / n:.3f}" for k in ("em", "f1", "recall", "n_docs")), flush=True)
     print(f"LLM calls: {llm.calls}")
 
 

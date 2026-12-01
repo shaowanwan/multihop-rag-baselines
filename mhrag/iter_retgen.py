@@ -13,5 +13,5 @@ def run(question, retriever, llm, k=5, rounds=3):
         docs = retriever.retrieve(query, k)
         docs_seen += [d for d in docs if d not in docs_seen]
         generation, answer = read(llm, question, docs)
-        trace.append({"query": query, "generation": generation})
+        trace.append({"query": query, "docs": docs, "generation": generation})
     return {"answer": answer, "docs": docs_seen, "trace": trace}

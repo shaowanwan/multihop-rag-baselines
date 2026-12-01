@@ -66,3 +66,8 @@ def recall_at_k(retrieved, gold_docs, k):
         return 0.0
     top = set(retrieved[:k])
     return sum(g in top for g in gold_docs) / len(gold_docs)
+
+
+def recall_all(used, gold_docs):
+    """share of gold supporting passages among all passages a method retrieved or read, in any round"""
+    return recall_at_k(used, gold_docs, len(used))

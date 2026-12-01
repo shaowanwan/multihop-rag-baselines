@@ -12,11 +12,11 @@
 #
 # Usage: sbatch scripts/smoke_slurm.sh <data.json> <llm_path> <embedding_path> [n_smoke] [n_full]
 #   1) smoke run on n_smoke questions (all methods); 2) if it passes, n_full questions:
-#      all methods with HippoRAG 2 retrieval, plus ITER-RETGEN with dense retrieval for reference.
+#      all methods with HippoRAG 2 retrieval, plus single-round RAG and ITER-RETGEN with dense retrieval for reference.
 # Environment: ENV_DIR (python env with hipporag==2.0.0a4), PORT (default 8000),
 #   CORPUS (optional corpus json; default: paragraphs of the selected questions),
 #   SAVE_DIR (HippoRAG index dir; put an existing openie_results_ner_<llm>.json there to skip OpenIE),
-#   SMOKE_METHODS / FULL_METHODS (default: all three), DENSE=0 to skip the dense ITER-RETGEN reference run
+#   SMOKE_METHODS / FULL_METHODS (default: all three baselines), DENSE_METHODS (default: single iter_retgen); FULL_METHODS=none runs only the dense methods, DENSE=0 to skip the dense ITER-RETGEN reference run
 set -euo pipefail
 DATA=$1; LLM_PATH=$2; EMB_PATH=$3; N_SMOKE=${4:-5}; N_FULL=${5:-0}
 ENV_DIR=${ENV_DIR:-$PWD/.venv}; PORT=${PORT:-8000}
@@ -55,10 +55,12 @@ if [ "$N_SMOKE" -gt 0 ]; then
 fi
 
 if [ "$N_FULL" -gt 0 ]; then
-    python run.py --data "$DATA" --n "$N_FULL" --methods ${FULL_METHODS:-self_ask iter_retgen tog} --retrieval hipporag \
-        "${COMMON[@]}" --out outputs/full_$JOB
+    if [ "${FULL_METHODS:-}" != "none" ]; then
+        python run.py --data "$DATA" --n "$N_FULL" --methods ${FULL_METHODS:-self_ask iter_retgen tog} --retrieval hipporag \
+            "${COMMON[@]}" --out outputs/full_$JOB
+    fi
     if [ "${DENSE:-1}" = "1" ]; then
-        python run.py --data "$DATA" --n "$N_FULL" --methods iter_retgen --retrieval dense "${COMMON[@]}" --out outputs/full_$JOB
+        python run.py --data "$DATA" --n "$N_FULL" --methods ${DENSE_METHODS:-single iter_retgen} --retrieval dense "${COMMON[@]}" --out outputs/full_$JOB
     fi
     echo "=== FULL DONE"
 fi
