@@ -1,9 +1,22 @@
 # multihop-rag-baselines
 
-Three **multi-hop RAG methods** (Self-Ask, ITER-RETGEN, Think-on-Graph) run on one shared **HippoRAG 2** index. All
-three use the same corpus, LLM, retriever and evaluation script, so differences come from the reasoning strategy
-alone. A single-round RAG baseline is included for reference. Any OpenAI-compatible LLM works (a local vLLM server,
-OpenAI, DashScope).
+Evaluates classic multi-hop RAG baselines on two axes: **how passages are retrieved** and **how the LLM reasons
+across hops**, plus their combinations.
+
+**Retrievers** (used alone, they form the single-round baselines: retrieve once, then answer)
+- **Dense retrieval**: passages ranked by embedding similarity to the query.
+- **HippoRAG 2**: a knowledge graph built from the corpus; Personalized PageRank spreads from the entities in the
+  question, reaching passages that are connected to it but not similar to it.
+
+**Reasoning methods** (each runs on top of a retriever)
+- **Self-Ask** (question decomposition): splits the question into follow-up questions and answers them one by one.
+- **ITER-RETGEN** (iterative retrieval and generation): retrieves again with its previous answer draft, so later
+  rounds can find passages the question alone does not point to.
+- **Think-on-Graph** (LLM graph exploration): walks the HippoRAG knowledge graph, choosing relations and entities
+  step by step.
+
+Every combination uses the same corpus, LLM and evaluation, so the effect of the retriever and of the reasoning
+method can be separated.
 
 ```mermaid
 flowchart LR
